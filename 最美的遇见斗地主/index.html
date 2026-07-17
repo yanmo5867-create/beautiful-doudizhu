@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="screen-orientation" content="landscape">
+  <title>最美的遇见斗地主</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="assets/icon.png" type="image/png">
+</head>
+<body>
+
+  <!-- ========== 特效覆盖层 ========== -->
+  <div id="effect-overlay" class="effect-overlay hidden"></div>
+
+  <!-- ========== Toast 容器 ========== -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ========== 横屏提示 ========== -->
+  <div id="orientation-hint" class="orientation-hint hidden">
+    <div class="hint-content">
+      <span class="hint-icon">📱</span>
+      <p>请旋转手机为横屏模式</p>
+      <span class="hint-rotate">🔄</span>
+    </div>
+  </div>
+
+  <!-- ========== 菜单界面 ========== -->
+  <div id="menu-screen" class="screen menu-screen">
+    <div class="menu-bg"></div>
+    <div class="menu-content">
+      <!-- Logo 区域 -->
+      <div class="game-logo">
+        <div class="logo-icon">🃏</div>
+        <h1 class="logo-title">最美的遇见</h1>
+        <h2 class="logo-subtitle">斗地主</h2>
+        <div class="logo-divider"></div>
+      </div>
+
+      <!-- 金币与统计 -->
+      <div class="player-info-bar">
+        <div class="coin-display" id="coin-display">💰 1000</div>
+        <div class="stats-display" id="stats-display">📊 0胜0负 | 胜率0%</div>
+      </div>
+
+      <!-- 头像区域 -->
+      <div class="avatar-section">
+        <div class="player-avatar-large">
+          <img src="assets/avatar.png" alt="我的头像" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23FFD700%22/><text x=%2250%22 y=%2260%22 text-anchor=%22middle%22 font-size=%2240%22>😊</text></svg>'">
+          <div class="avatar-frame gold"></div>
+          <div class="avatar-name">我</div>
+        </div>
+      </div>
+
+      <!-- 难度选择 -->
+      <div class="difficulty-section">
+        <h3>选择牌局</h3>
+        <div class="difficulty-list" id="difficulty-list"></div>
+      </div>
+
+      <!-- 开始按钮 -->
+      <button id="btn-start" class="btn-start">
+        <span class="btn-icon">▶</span> 开始游戏
+      </button>
+
+      <!-- 底部按钮 -->
+      <div class="menu-bottom">
+        <button id="btn-setting" class="btn-icon-only" title="设置">⚙️</button>
+        <button class="btn-icon-only" title="规则" onclick="showRules()">📖</button>
+        <button class="btn-icon-only" title="关于" onclick="showAbout()">ℹ️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 游戏界面 ========== -->
+  <div id="game-screen" class="screen game-screen hidden">
+    <!-- 顶部信息栏 -->
+    <div class="top-bar">
+      <button id="btn-back-menu" class="btn-back">← 菜单</button>
+      <div class="game-info" id="game-info"></div>
+      <div class="timer-container">
+        <div id="timer-display" class="timer">⏱ 15s</div>
+      </div>
+    </div>
+
+    <!-- 记牌器 -->
+    <div class="counter-panel" id="counter-panel">
+      <div class="counter-title">📋 记牌器</div>
+      <div class="counter-list" id="card-counter"></div>
+      <div class="bomb-warning" id="bomb-warning" style="display:none;"></div>
+    </div>
+
+    <!-- 左侧 AI 玩家 -->
+    <div class="ai-player left-player">
+      <div class="player-avatar">
+        <div class="avatar-circle">
+          <span class="ai-emoji">🤖</span>
+        </div>
+        <div class="avatar-frame silver"></div>
+      </div>
+      <div class="player-name" id="left-name">玩家A</div>
+      <div class="player-info">
+        <span class="card-count" id="left-count">17</span>张
+      </div>
+      <div class="landlord-mark" id="left-landlord-mark" style="display:none;">👑 地主</div>
+      <div class="turn-indicator" id="left-turn" style="display:none;">▶ 出牌中</div>
+      <div class="ai-hand left-hand" id="left-hand"></div>
+      <div class="played-cards left-played" id="played-left"></div>
+      <div class="bid-mark" id="bid-mark-1"></div>
+    </div>
+
+    <!-- 右侧 AI 玩家 -->
+    <div class="ai-player right-player">
+      <div class="player-avatar">
+        <div class="avatar-circle">
+          <span class="ai-emoji">🎮</span>
+        </div>
+        <div class="avatar-frame bronze"></div>
+      </div>
+      <div class="player-name" id="right-name">玩家B</div>
+      <div class="player-info">
+        <span class="card-count" id="right-count">17</span>张
+      </div>
+      <div class="landlord-mark" id="right-landlord-mark" style="display:none;">👑 地主</div>
+      <div class="turn-indicator" id="right-turn" style="display:none;">▶ 出牌中</div>
+      <div class="ai-hand right-hand" id="right-hand"></div>
+      <div class="played-cards right-played" id="played-right"></div>
+      <div class="bid-mark" id="bid-mark-2"></div>
+    </div>
+
+    <!-- 中央出牌区 -->
+    <div class="center-area">
+      <!-- 底牌区 -->
+      <div class="bottom-cards-area">
+        <div class="bottom-label">底牌</div>
+        <div class="bottom-cards" id="bottom-cards"></div>
+      </div>
+      <!-- 玩家出牌区 -->
+      <div class="played-cards center-played" id="played-center"></div>
+      <!-- 公告 -->
+      <div class="announcement" id="announcement"></div>
+    </div>
+
+    <!-- 玩家区域（底部） -->
+    <div class="player-area">
+      <!-- 玩家信息 -->
+      <div class="my-info">
+        <div class="player-avatar">
+          <img class="my-avatar-img" src="assets/avatar.png" alt="我" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23FFD700%22/><text x=%2250%22 y=%2260%22 text-anchor=%22middle%22 font-size=%2240%22>😊</text></svg>'">
+          <div class="avatar-frame gold"></div>
+        </div>
+        <div class="my-name">我</div>
+        <div class="my-landlord-mark" id="my-landlord-mark" style="display:none;">👑 地主</div>
+        <div class="my-turn-indicator" id="my-turn" style="display:none;">▶ 出牌中</div>
+        <div class="bid-mark" id="bid-mark-0"></div>
+      </div>
+
+      <!-- 手牌区 -->
+      <div class="my-hand-container">
+        <div class="my-hand" id="my-hand"></div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="action-bar">
+        <button id="btn-hint" class="btn-action btn-hint">💡 提示</button>
+        <button id="btn-pass" class="btn-action btn-pass">⏭️ 不要</button>
+        <button id="btn-play" class="btn-action btn-play" disabled>🚀 出牌</button>
+      </div>
+
+      <!-- 叫地主按钮 -->
+      <div class="bid-buttons" id="bid-buttons" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- ========== 结算界面 ========== -->
+  <div id="result-screen" class="screen result-screen hidden">
+    <div class="result-bg"></div>
+    <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+    <div class="result-content">
+      <div class="result-title" id="result-title"></div>
+      <div class="result-avatar">
+        <img src="assets/avatar.png" alt="我" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23FFD700%22/><text x=%2250%22 y=%2260%22 text-anchor=%22middle%22 font-size=%2240%22>😊</text></svg>'">
+        <div class="avatar-frame gold"></div>
+      </div>
+      <div class="result-details" id="result-details"></div>
+      <div class="result-coins" id="result-coins"></div>
+      <div class="result-buttons">
+        <button id="btn-restart" class="btn-result btn-primary">
+          <span>🔄</span> 再来一局
+        </button>
+        <button id="btn-menu-from-result" class="btn-result btn-secondary">
+          <span>🏠</span> 返回菜单
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 设置面板 ========== -->
+  <div id="settings-panel" class="settings-panel hidden">
+    <div class="settings-content">
+      <div class="settings-header">
+        <h3>⚙️ 设置</h3>
+        <button id="btn-close-settings" class="btn-close">✕</button>
+      </div>
+      <div class="settings-body">
+        <div class="setting-item">
+          <label>🔊 音效音量</label>
+          <input type="range" id="volume-slider" min="0" max="100" value="30">
+        </div>
+        <div class="setting-item">
+          <label>🎵 音效开关</label>
+          <input type="checkbox" id="sound-toggle" checked>
+        </div>
+        <div class="setting-item">
+          <label>🗣️ 语音播报</label>
+          <input type="checkbox" id="speech-toggle" checked>
+        </div>
+        <div class="setting-item">
+          <label>📳 振动反馈</label>
+          <input type="checkbox" id="vibrate-toggle" checked>
+        </div>
+        <div class="setting-item">
+          <label>🎨 牌背皮肤</label>
+          <select id="card-skin">
+            <option value="classic">经典蓝</option>
+            <option value="red">中国红</option>
+            <option value="green">翡翠绿</option>
+            <option value="purple">紫金</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 规则弹窗 ========== -->
+  <div id="rules-modal" class="modal hidden" onclick="if(event.target===this) closeModal('rules-modal')">
+    <div class="modal-content">
+      <h3>📖 游戏规则</h3>
+      <div class="rules-text">
+        <p><strong>基本规则：</strong>三人使用54张牌（含大小王），每人17张，3张底牌。</p>
+        <p><strong>叫地主：</strong>轮流叫分（1-3分），叫分最高者当地主，获得3张底牌。</p>
+        <p><strong>牌型大小：</strong>大王 > 小王 > 2 > A > K > Q > J > 10 > ... > 3</p>
+        <p><strong>特殊牌型：</strong></p>
+        <ul>
+          <li>炸弹（4张相同）：可压任何非炸弹牌型，倍数×2</li>
+          <li>王炸（大小王）：最大牌型，倍数×2</li>
+          <li>顺子：5+张连续牌（不含2和王）</li>
+          <li>连对：3+对连续牌</li>
+          <li>飞机：2+组连续三张</li>
+          <li>三带一/三带二/四带二等</li>
+        </ul>
+        <p><strong>胜负：</strong>先出完手牌的一方获胜。地主 vs 两个农民。</p>
+      </div>
+      <button class="btn-primary" onclick="closeModal('rules-modal')">我知道了</button>
+    </div>
+  </div>
+
+  <!-- ========== 关于弹窗 ========== -->
+  <div id="about-modal" class="modal hidden" onclick="if(event.target===this) closeModal('about-modal')">
+    <div class="modal-content">
+      <h3>ℹ️ 关于</h3>
+      <div class="about-text">
+        <p><strong>最美的遇见斗地主</strong></p>
+        <p>版本：v1.0.0</p>
+        <p>开发者：yanmo5867-create</p>
+        <p>本游戏为单机斗地主，包含5个难度等级。</p>
+        <p>祝你好运！🀄</p>
+      </div>
+      <button class="btn-primary" onclick="closeModal('about-modal')">关闭</button>
+    </div>
+  </div>
+
+  <!-- ========== Scripts ========== -->
+  <script src="js/engine.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/counter.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
